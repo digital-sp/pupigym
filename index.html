@@ -41,20 +41,60 @@
       </div>
     </header>
 
+    <section id="onboardingScreen" class="onboarding-screen hidden" aria-labelledby="onboardingTitle">
+      <div class="onboarding-card">
+        <div class="onboarding-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M3.5 10v4M6 12h12m0-4v8m2.5-6v4"/></svg></div>
+        <span class="eyebrow">Tu espacio de entrenamiento</span>
+        <h2 id="onboardingTitle">Empecemos por ti</h2>
+        <p class="card-desc">Personaliza tus recomendaciones y registra zonas que quieras cuidar. Tus datos permanecen en este dispositivo.</p>
+        <form id="onboardingProfileForm" class="onboarding-form">
+          <label class="form-label" for="welcomeName">¿Cómo te llamas?</label>
+          <input id="welcomeName" class="input-field" name="name" maxlength="40" autocomplete="name" placeholder="Tu nombre" required>
+          <label class="form-label" for="welcomeGoal">Objetivo principal</label>
+          <select id="welcomeGoal" class="input-field" name="goal" required>
+            <option value="hypertrophy">Hipertrofia</option><option value="strength">Fuerza</option><option value="health">Salud y movilidad</option><option value="cut">Pérdida de grasa</option>
+          </select>
+          <label class="form-label" for="welcomeExperience">Experiencia</label>
+          <select id="welcomeExperience" class="input-field" name="experience" required>
+            <option value="beginner">Principiante</option><option value="intermediate">Intermedio</option><option value="advanced">Avanzado</option>
+          </select>
+          <label class="form-label" for="welcomeDays">Días disponibles por semana</label>
+          <select id="welcomeDays" class="input-field" name="days" required>
+            <option value="3">3 días</option><option value="4" selected>4 días</option><option value="5">5 días</option><option value="6">6 días</option>
+          </select>
+          <fieldset class="injury-fieldset">
+            <legend class="form-label">Zonas sensibles o lesiones previas</legend>
+            <div class="injury-choice-grid">
+              <label class="injury-choice"><input type="checkbox" name="injuries" value="none" checked><span>Ninguna</span></label>
+              <label class="injury-choice"><input type="checkbox" name="injuries" value="shoulder"><span>Hombro</span></label>
+              <label class="injury-choice"><input type="checkbox" name="injuries" value="lumbar"><span>Espalda baja / lumbar</span></label>
+              <label class="injury-choice"><input type="checkbox" name="injuries" value="knee"><span>Rodilla</span></label>
+              <label class="injury-choice"><input type="checkbox" name="injuries" value="wrist-elbow"><span>Muñeca / codo</span></label>
+              <label class="injury-choice"><input type="checkbox" name="injuries" value="neck"><span>Cuello</span></label>
+            </div>
+            <small>Es una referencia para adaptar sugerencias, no una valoración clínica.</small>
+          </fieldset>
+          <button class="btn btn-primary btn-block btn-lg" type="submit">Crear mi perfil</button>
+        </form>
+      </div>
+    </section>
+
     <!-- Main Scrollable Content -->
     <main id="mainContent" class="main-content">
       <!-- TAB 1: ENTRENAR (RUTINAS) -->
       <section id="tab-train" class="tab-view active" aria-labelledby="headerTitle">
         <div class="quick-start-card">
           <div class="quick-start-card__text">
-            <span class="eyebrow">Inicio rápido</span>
-            <h2>Entrenamiento libre</h2>
-            <p>Empieza desde cero y añade ejercicios sobre la marcha.</p>
+            <span class="eyebrow">Mis rutinas</span>
+            <h2>Entrena a tu manera</h2>
+            <p>Diseña una sesión para tu objetivo, tu nivel y el equipo que tienes disponible.</p>
           </div>
-          <button id="startEmptyWorkoutBtn" class="btn btn-primary btn-lg btn-block" type="button">
+          <button id="newRoutineBtn" class="btn btn-primary btn-lg btn-block" type="button">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Iniciar entrenamiento vacío</span>
+            <span>Crear mi rutina desde cero</span>
           </button>
+          <button id="generatePlanTrainBtn" class="btn btn-secondary btn-block" type="button">Sugerir estructura según mi perfil</button>
+          <button id="startEmptyWorkoutBtn" class="btn-link free-workout-link" type="button">O empezar un entreno libre</button>
         </div>
 
         <div class="section-header">
@@ -62,13 +102,8 @@
             <h3 class="section-title">Mis rutinas</h3>
             <span id="routinesCountLabel" class="section-subtitle">0 rutinas</span>
           </div>
-          <button id="newRoutineBtn" class="btn btn-secondary btn-sm" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Nueva rutina</span>
-          </button>
         </div>
 
-        <div class="card personal-plan-prompt"><h3 class="card-title">Tu plan, adaptado a ti</h3><p class="card-desc">Genera rutinas según tu objetivo, experiencia y disponibilidad.</p><button id="generatePlanTrainBtn" class="btn btn-primary btn-block" type="button">Generar mi plan personalizado</button></div>
         <div id="routinesList" class="card-stack"></div>
       </section>
 
@@ -161,7 +196,7 @@
         <div id="profileManagerPanel" class="card profile-manager-card"></div>
         <div id="personalMetricsPanel" class="card personal-metrics-card"></div>
         <div id="bodyWeightPanel" class="card body-weight-card"></div>
-        <div class="card personal-plan-prompt"><h3 class="card-title">Plan personalizado</h3><p class="card-desc">Crea rutinas acordes a tu objetivo, experiencia, constitución y días disponibles.</p><button id="generatePlanProfileBtn" class="btn btn-primary btn-block" type="button">Generar mi plan personalizado</button></div>
+        <div class="card personal-plan-prompt"><h3 class="card-title">Asistente de rutinas</h3><p class="card-desc">Propone una distribución que puedes editar después.</p><button id="generatePlanProfileBtn" class="btn btn-secondary btn-block" type="button">Sugerir estructura según mi perfil</button></div>
 
         <!-- Timer & Preferences -->
         <div class="card settings-card">
@@ -222,9 +257,9 @@
         </div>
 
         <div class="card danger-zone-card">
-          <h3 class="card-title">Gestión de datos</h3>
-          <p class="card-desc">Si deseas empezar de cero con las rutinas iniciales de ejemplo.</p>
-          <button id="resetDemoBtn" class="btn btn-ghost-danger btn-block" type="button">Restaurar rutinas iniciales</button>
+          <h3 class="card-title">Gestión de rutinas</h3>
+          <p class="card-desc">Elimina todas las rutinas guardadas. Tu perfil y el historial de entrenamientos se conservarán.</p>
+          <button id="resetDemoBtn" class="btn btn-ghost-danger btn-block" type="button">Borrar todas mis rutinas</button>
         </div>
       </section>
     </main>
@@ -335,7 +370,7 @@
     <div id="modalSheet" class="modal-sheet">
       <div class="modal-sheet__header">
         <h3 id="modalTitle" class="modal-sheet__title">Título</h3>
-        <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="Cerrar">
+        <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="Cerrar" data-app-action="close-modal">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
