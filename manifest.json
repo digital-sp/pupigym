@@ -1,6 +1,6 @@
 {
-  "name": "IronLog — Registro de Gimnasio",
-  "short_name": "Pupi Gym",
+  "name": "Pupi Gym",
+  "short_name": "Pupi",
   "description": "App móvil-first en modo oscuro para registrar entrenamientos, rutinas, descansos y récords personales sin conexión.",
   "start_url": "./index.html",
   "scope": "./",

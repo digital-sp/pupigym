@@ -61,15 +61,15 @@
               ...base.exercises.map((defaultExercise) => {
                 const saved = parsed.exercises.find((item) => item.id === defaultExercise.id);
                 if (!saved) return defaultExercise;
-                const savedVideoId = String(saved.videoId || '').trim();
-                const savedVideoIsValid = /^[A-Za-z0-9_-]{11}$/.test(savedVideoId);
+                const { videoId: _legacyVideoId, ...savedData } = saved;
                 return {
                   ...defaultExercise,
-                  ...saved,
-                  ...(defaultExercise.videoId && !savedVideoIsValid ? { videoId: defaultExercise.videoId } : {})
+                  ...savedData
                 };
               }),
-              ...parsed.exercises.filter((saved) => !base.exercises.some((item) => item.id === saved.id))
+              ...parsed.exercises
+                .filter((saved) => !base.exercises.some((item) => item.id === saved.id))
+                .map(({ videoId: _legacyVideoId, ...savedData }) => savedData)
             ]
           : base.exercises,
         profiles: Array.isArray(parsed.profiles) ? parsed.profiles : (parsed.profile ? [parsed.profile] : []),
@@ -112,6 +112,70 @@
 
   function getExerciseById(id) {
     return state.exercises.find((e) => e.id === id) || null;
+  }
+
+  function exerciseFocus(exercise) {
+    const name = String(exercise?.name || '').toLowerCase();
+    const group = String(exercise?.muscle || '').toLowerCase();
+    if (/gemelo|gemelos|pantorrilla/.test(name + ' ' + group)) return 'calves';
+    if (/isquio|femoral|rumano|peso muerto|good morning|curl nórdico/.test(name + ' ' + group)) return 'hamstrings';
+    if (/glúte|glute|hip thrust|patada de glúteo/.test(name + ' ' + group)) return 'glutes';
+    if (/cuádr|quad|sentadilla|prensa|extensión de pierna|zancada/.test(name + ' ' + group)) return 'quads';
+    if (/core|abdomen|abdominal|plancha|crunch|oblicuo/.test(name + ' ' + group)) return 'abs';
+    if (/tríceps|triceps/.test(name + ' ' + group)) return 'triceps';
+    if (/bíceps|biceps/.test(name + ' ' + group)) return 'biceps';
+    if (/hombro|deltoide|elevación lateral|press militar|face pull/.test(name + ' ' + group)) return /face pull|pájaro|posterior/.test(name) ? 'rearDelts' : 'delts';
+    if (/pecho|press banca|apertura|cruce|fondos/.test(name + ' ' + group)) return 'chest';
+    if (/espalda|jalón|jalon|dominada|pullover|remo/.test(name + ' ' + group)) return /remo|face pull/.test(name) ? 'upperBack' : 'lats';
+    return 'core';
+  }
+
+  function exerciseSecondaryFocus(primary) {
+    return ({ chest: 'triceps', lats: 'biceps', upperBack: 'rearDelts', delts: 'triceps', rearDelts: 'upperBack', biceps: 'forearms', triceps: 'shoulders', quads: 'glutes', hamstrings: 'glutes', glutes: 'hamstrings', calves: 'hamstrings', abs: 'obliques' })[primary] || 'abs';
+  }
+
+  function exerciseAnatomySvg(exercise, side = 'front') {
+    const primary = exerciseFocus(exercise);
+    const secondary = exerciseSecondaryFocus(primary);
+    const region = (key, shape) => `<g class="anatomy-region ${key === primary ? 'is-primary' : key === secondary ? 'is-secondary' : ''}">${shape}</g>`;
+    const head = '<circle class="anatomy-silhouette" cx="40" cy="10" r="6"/><path class="anatomy-silhouette" d="M35 17h10l4 4 9 2 6 8-5 4-7-6-3 15 5 15-3 5 4 19-4 23-5 1-3-21-2-16-2 16-3 21-5-1-4-23 4-19-3-5 5-15-3-15-7 6-5-4 6-8 9-2z"/>';
+    const front = {
+      chest: '<path d="M29 24Q34 20 40 24Q46 20 51 24L49 33Q44 35 40 31Q36 35 31 33Z"/>',
+      delts: '<ellipse cx="27" cy="25" rx="5" ry="6"/><ellipse cx="53" cy="25" rx="5" ry="6"/>',
+      biceps: '<path d="M22 30q-4 4-2 10l3 5 4-2-1-8 1-4zm36 0q4 4 2 10l-3 5-4-2 1-8-1-4z"/>',
+      triceps: '<path d="M18 29q-3 4-1 10l3 4 3-2-1-8zm44 0q3 4 1 10l-3 4-3-2 1-8z"/>',
+      forearms: '<path d="M20 45l3-1 4 10-3 3-5-8zm40 0-3-1-4 10 3 3 5-8z"/>',
+      abs: '<path d="M35 35h10l2 18-3 7h-8l-3-7z"/>',
+      obliques: '<path d="M30 35l4 1 2 17-4 4-4-12zm20 0-4 1-2 17 4 4 4-12z"/>',
+      quads: '<path d="M31 61q5-2 8 2l-2 22-5 2-4-15zm18 0q-5-2-8 2l2 22 5 2 4-15z"/>',
+      hamstrings: '<path d="M31 62l7 1-2 21-5 3-3-15zm18 0-7 1 2 21 5 3 3-15z"/>',
+      glutes: '<path d="M32 52q8-5 16 0l2 10q-10 5-20 0z"/>',
+      calves: '<path d="M31 88l6-1-1 18-4 7-3-5zm18 0-6-1 1 18 4 7 3-5z"/>',
+      lats: '<path d="M28 29l6 3-2 16-5 4-4-13zm24 0-6 3 2 16 5 4 4-13z"/>',
+      upperBack: '<path d="M34 22l6 2 6-2 5 8-4 8-7-5-7 5-4-8z"/>',
+      rearDelts: '<ellipse cx="27" cy="25" rx="5" ry="6"/><ellipse cx="53" cy="25" rx="5" ry="6"/>',
+      shoulders: '<ellipse cx="27" cy="25" rx="5" ry="6"/><ellipse cx="53" cy="25" rx="5" ry="6"/>'
+    };
+    const back = {
+      delts: '<ellipse cx="27" cy="25" rx="5" ry="6"/><ellipse cx="53" cy="25" rx="5" ry="6"/>',
+      triceps: '<path d="M18 29q-3 4-1 10l3 4 3-2-1-8zm44 0q3 4 1 10l-3 4-3-2 1-8z"/>',
+      forearms: '<path d="M20 45l3-1 4 10-3 3-5-8zm40 0-3-1-4 10 3 3 5-8z"/>',
+      hamstrings: '<path d="M31 62l7 1-2 21-5 3-3-15zm18 0-7 1 2 21 5 3 3-15z"/>',
+      glutes: '<path d="M32 52q8-5 16 0l2 10q-10 5-20 0z"/>',
+      calves: '<path d="M31 88l6-1-1 18-4 7-3-5zm18 0-6-1 1 18 4 7 3-5z"/>',
+      lats: '<path d="M28 29l6 3-2 16-5 4-4-13zm24 0-6 3 2 16 5 4 4-13z"/>',
+      upperBack: '<path d="M34 21l6 3 6-3 7 8-5 11-8-5-8 5-5-11z"/>',
+      lowerBack: '<path d="M35 39h10l3 13-8 5-8-5z"/>',
+      rearDelts: '<ellipse cx="27" cy="25" rx="5" ry="6"/><ellipse cx="53" cy="25" rx="5" ry="6"/>',
+      shoulders: '<ellipse cx="27" cy="25" rx="5" ry="6"/><ellipse cx="53" cy="25" rx="5" ry="6"/>'
+    };
+    const parts = side === 'back' ? back : front;
+    const zones = Object.entries(parts).map(([key, shape]) => region(key, shape)).join('');
+    return `<svg class="anatomy-svg" viewBox="0 0 80 118" role="img" aria-label="Mapa muscular ${side === 'back' ? 'posterior' : 'frontal'}: ${escapeHtml(exercise?.muscle || 'cuerpo completo')}"><g class="anatomy-base">${head}</g>${zones}</svg>`;
+  }
+
+  function exerciseThumb(exercise) {
+    return `<span class="exercise-thumb" aria-hidden="true">${exerciseAnatomySvg(exercise)}</span>`;
   }
 
   function formatDurationClock(totalSec) {
@@ -367,16 +431,7 @@
   }
 
   // ---------- Modal System ----------
-  function stopExerciseVideo() {
-    const player = document.querySelector('#modalBody iframe.exercise-video-player');
-    if (player) {
-      player.src = '';
-      player.remove();
-    }
-  }
-
   function openModal({ title, bodyHtml, footerHtml, onMount }) {
-    stopExerciseVideo();
     const backdrop = document.getElementById('modalBackdrop');
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = bodyHtml;
@@ -426,7 +481,7 @@
       exercises: 'Ejercicios',
       profile: 'Perfil'
     };
-    document.getElementById('headerTitle').textContent = titles[tab] || 'IronLog';
+    document.getElementById('headerTitle').textContent = titles[tab] || 'Pupi Gym';
 
     document.querySelectorAll('.tab-view').forEach((el) => {
       const isTarget = el.id === `tab-${tab}`;
@@ -469,7 +524,7 @@
           .map((item) => {
             const ex = getExerciseById(item.exerciseId);
             const name = ex ? ex.name : 'Ejercicio eliminado';
-            return `<li><span>${escapeHtml(name)}</span><span>${item.sets} series</span></li>`;
+            return `<li class="routine-card__exercise"><span class="routine-card__exercise-main">${ex ? exerciseThumb(ex) : ''}<span>${escapeHtml(name)}</span></span><span>${item.sets} series</span></li>`;
           })
           .join('');
         const extraCount = rt.exercises.length > 4 ? `<li style="color:var(--text-muted)"><span>+ ${rt.exercises.length - 4} ejercicios más</span><span></span></li>` : '';
@@ -520,6 +575,7 @@
               const muscle = ex ? ex.muscle : '';
               return `
                 <div class="routine-edit-ex" data-idx="${idx}">
+                  ${ex ? exerciseThumb(ex) : ''}
                   <div style="min-width:0;flex:1">
                     <div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(name)}</div>
                     <div style="font-size:12px;color:var(--text-secondary)">${escapeHtml(muscle)} · Descanso ${item.restSec || 90}s</div>
@@ -710,7 +766,8 @@
               const isSel = selected.has(ex.id);
               return `
                 <button type="button" class="picker-item ${isSel ? 'selected' : ''}" data-pick-ex="${escapeHtml(ex.id)}">
-                  <div style="min-width:0">
+                  ${exerciseThumb(ex)}
+                  <div style="min-width:0;flex:1">
                     <div style="font-weight:600;font-size:14px">${escapeHtml(ex.name)}</div>
                     <div style="font-size:12px;color:var(--text-secondary)">${escapeHtml(ex.muscle)} · ${escapeHtml(ex.equipment || 'Libre')}</div>
                   </div>
@@ -977,20 +1034,24 @@
             return `
               <div class="set-row ${set.completed ? 'completed' : ''}" data-ex-idx="${exIdx}" data-set-idx="${setIdx}">
                 <button type="button" class="set-num-btn ${set.kind === 'warmup' ? 'set-type-warmup' : set.kind === 'failure' ? 'set-type-failure' : ''}" data-wk-act="set-options" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" title="Opciones de serie">${set.kind === 'warmup' ? 'W' : set.kind === 'failure' ? 'F' : setIdx + 1}</button>
-                <span class="set-prev ${prev ? 'set-prev--clickable' : ''}" data-wk-act="copy-prev" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-prev-kg="${prev ? prev.kg : ''}" data-prev-reps="${prev ? prev.reps : ''}">${escapeHtml(prevText)}</span>
-                <input
-                  class="set-input"
-                  type="number"
-                  inputmode="decimal"
-                  step="0.5"
-                  min="0"
-                  placeholder="${prev ? escapeHtml(String(prev.kg)) : '0'}"
-                  value="${escapeHtml(set.kg)}"
-                  data-wk-input="kg"
-                  data-ex-idx="${exIdx}"
-                  data-set-idx="${setIdx}"
-                  aria-label="Peso en kilogramos serie ${setIdx + 1}"
-                ><button class="plate-calc-btn" type="button" data-plate-calc data-ex-idx="${exIdx}" data-set-idx="${setIdx}" aria-label="Calcular discos">▦</button>
+                <button type="button" class="set-prev ${prev ? 'set-prev--clickable' : ''}" data-wk-act="copy-prev" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-prev-kg="${prev ? prev.kg : ''}" data-prev-reps="${prev ? prev.reps : ''}" aria-label="Copiar marca anterior">${escapeHtml(prevText)}</button>
+                <div class="set-load-input">
+                  <input
+                    class="set-input"
+                    type="number"
+                    inputmode="decimal"
+                    step="0.5"
+                    min="0"
+                    placeholder="${prev ? escapeHtml(String(prev.kg)) : '0'}"
+                    value="${escapeHtml(set.kg)}"
+                    data-wk-input="kg"
+                    data-ex-idx="${exIdx}"
+                    data-set-idx="${setIdx}"
+                    aria-label="Peso en kilogramos serie ${setIdx + 1}"
+                  ><button class="plate-calc-btn" type="button" data-plate-calc data-ex-idx="${exIdx}" data-set-idx="${setIdx}" aria-label="Calcular discos">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h2m-2 4h2m-2 4h2m4-8h4m-4 4h4m-4 4h4"/></svg>
+                  </button>
+                </div>
                 <input
                   class="set-input"
                   type="number"
@@ -1016,13 +1077,16 @@
         return `
           <section class="workout-ex-card" data-ex-idx="${exIdx}">
             <div class="workout-ex-card__header">
-              <div>
-                <h3 class="workout-ex-card__title" data-guide="${escapeHtml(exItem.exerciseId)}" role="button" tabindex="0">${escapeHtml(exInfo.name)}</h3>
-                <div class="workout-ex-card__sub">
-                  <span>${escapeHtml(exInfo.muscle)}</span>
-                  <select class="workout-ex-card__rest-select" data-wk-rest="${exIdx}" aria-label="Tiempo de descanso">
-                    ${restOptionsHtml}
-                  </select>
+              <div class="workout-ex-card__identity">
+                ${exerciseThumb(exInfo)}
+                <div class="workout-ex-card__identity-copy">
+                  <h3 class="workout-ex-card__title" data-guide="${escapeHtml(exItem.exerciseId)}" role="button" tabindex="0">${escapeHtml(exInfo.name)}</h3>
+                  <div class="workout-ex-card__sub">
+                    <span>${escapeHtml(exInfo.muscle)}</span>
+                    <select class="workout-ex-card__rest-select" data-wk-rest="${exIdx}" aria-label="Tiempo de descanso">
+                      ${restOptionsHtml}
+                    </select>
+                  </div>
                 </div>
               </div>
               <button type="button" class="icon-btn" style="width:34px;height:34px" data-wk-act="remove-exercise" data-ex-idx="${exIdx}" title="Quitar ejercicio" aria-label="Quitar ejercicio">
@@ -1391,7 +1455,7 @@
         const showLabel = idx === 0 || idx === coords.length - 1 || coords.length <= 5;
         const dStr = new Date(c.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
         return `
-          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="#2f80ed" stroke="#0f1115" stroke-width="2"/>
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="#3B82F6" stroke="#000000" stroke-width="2"/>
           ${showLabel ? `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#98a2b3" font-size="9.5">${escapeHtml(dStr)}</text>` : ''}
         `;
       })
@@ -1436,13 +1500,14 @@
         const exRows = (w.exercises || [])
           .slice(0, 4)
           .map((ex) => {
+            const exInfo = getExerciseById(ex.exerciseId) || { name: ex.name, muscle: 'General' };
             const bestSet = ex.sets.reduce(
               (best, s) => (Number(s.kg) * Number(s.reps) > Number(best.kg) * Number(best.reps) ? s : best),
               ex.sets[0] || { kg: 0, reps: 0 }
             );
             return `
               <div class="history-card__ex-row">
-                <span>${ex.sets.length} × ${escapeHtml(ex.name)}</span>
+                <span class="history-card__exercise-name">${exerciseThumb(exInfo)}<span>${ex.sets.length} × ${escapeHtml(ex.name)}</span></span>
                 <span>Mejor: ${formatNumber(bestSet.kg)} kg × ${bestSet.reps}</span>
               </div>
             `;
@@ -1498,7 +1563,7 @@
           .join('');
         return `
           <div class="card" style="padding:12px;background:var(--bg)">
-            <div style="font-weight:700;color:#6cb2ff;margin-bottom:6px">${escapeHtml(ex.name)}</div>
+            <div class="history-detail-exercise-title">${exerciseThumb(getExerciseById(ex.exerciseId) || { name: ex.name, muscle: 'General' })}<span>${escapeHtml(ex.name)}</span></div>
             ${setsList}
           </div>
         `;
@@ -1559,6 +1624,7 @@
         const stats = getExerciseHistoryStats(ex.id);
         return `
           <article class="exercise-card" data-ex-id="${escapeHtml(ex.id)}">
+            ${exerciseThumb(ex)}
             <div class="exercise-card__main">
               <h4 class="exercise-card__name" data-guide="${escapeHtml(ex.id)}" role="button" tabindex="0">
                 <span>${escapeHtml(ex.name)}</span>
@@ -1642,56 +1708,70 @@
     if (!ex) return;
 
     const nameAndMuscle = `${ex.name} ${ex.muscle}`.toLowerCase();
-    const isLegExercise = /sentadilla|prensa|zancada|gemelo|curl femoral|peso muerto|hip thrust|glúteo|cuádriceps|isquio/.test(nameAndMuscle);
-    const isPullExercise = /remo|jalón|dominada|curl|face pull|pullover/.test(nameAndMuscle);
-    const movementCue = isLegExercise
-      ? 'Baja la cadera lentamente, pausa en un rango cómodo y extiende cadera y rodillas al subir.'
-      : isPullExercise
-        ? 'Extiende los brazos de forma controlada, pausa con tensión y tira llevando los codos hacia el cuerpo.'
-        : 'Baja la carga con control, pausa sin rebote y empuja hasta la posición inicial.';
-    const steps = [
-      'Posición inicial: apoya los pies, estabiliza el abdomen y coloca hombros y agarre con comodidad.',
-      movementCue,
-      'Respiración: inspira en la fase excéntrica y exhala al superar la parte más difícil de la fase concéntrica.'
-    ];
-    const videoSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} técnica correcta ejercicio`)}`;
-    const videoId = String(ex.videoId || '').trim();
-    const hasVerifiedId = /^[A-Za-z0-9_-]{11}$/.test(videoId);
+    const isLower = /sentadilla|prensa|zancada|gemelo|curl femoral|peso muerto|hip thrust|glúteo|isquio|cuádriceps/.test(nameAndMuscle);
+    const isPull = /remo|jalón|jalon|dominada|curl|face pull|pullover/.test(nameAndMuscle);
+    const movementCue = isLower
+      ? 'Mantén el pie firme y la columna neutra. Desciende hasta un rango cómodo y vuelve empujando el suelo.'
+      : isPull
+        ? 'Alarga los brazos sin perder tensión y lleva los codos hacia el torso, sin balancear el cuerpo.'
+        : 'Estabiliza el tronco, baja con control y vuelve a la posición inicial sin rebotes.';
+    const stats = getExerciseHistoryStats(ex.id);
+    const trend = stats.sessions.slice(-8).map((session) => Number(session.maxWeight) || 0);
+    const chartMax = Math.max(1, ...trend);
+    const chartPoints = trend.map((value, index) => {
+      const x = trend.length < 2 ? 50 : 8 + (index / (trend.length - 1)) * 84;
+      const y = 52 - (value / chartMax) * 40;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    const chartMarkup = trend.length
+      ? `<div class="exercise-progress-chart"><svg viewBox="0 0 100 60" role="img" aria-label="Evolución del peso máximo"><defs><linearGradient id="exerciseTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3B82F6" stop-opacity=".32"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></linearGradient></defs><polygon points="${chartPoints} 92,58 8,58" fill="url(#exerciseTrendFill)"/><polyline points="${chartPoints}" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${trend.map((value,index)=>{const x=trend.length<2?50:8+(index/(trend.length-1))*84;const y=52-(value/chartMax)*40;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#60A5FA"/>`;}).join('')}</svg><div class="exercise-progress-caption"><span>${trend.length} sesiones</span><strong>${formatNumber(stats.bestWeight)} kg máx.</strong></div></div>`
+      : '<div class="exercise-progress-empty">Completa una sesión con este ejercicio para ver aquí tu evolución y récords.</div>';
+    const recentRows = stats.sessions.slice(-5).reverse().map((session) => `<div class="exercise-progress-row"><span>${escapeHtml(formatDateShort(session.date))}</span><strong>${formatNumber(session.maxWeight)} kg · ${session.sets.length} series</strong></div>`).join('');
 
     openModal({
       title: ex.name,
-      bodyHtml: `<div id="exerciseVideoMount"></div><div class="exercise-detail-tags"><span class="badge badge-blue">${escapeHtml(ex.muscle)}</span><span class="badge">${escapeHtml(ex.equipment || 'Libre')}</span></div><h4 class="form-label">Ejecución paso a paso</h4><div class="guide-steps">${steps.map((step) => `<div class="guide-step">${step}</div>`).join('')}</div><div class="injury-alert"><strong>Prevención de lesiones y errores comunes</strong><ul><li>Mantén columna neutra; evita redondear la zona lumbar.</li><li>No rebotes ni bloquees las articulaciones al final del recorrido.</li><li>Usa un agarre firme sin dolor y calienta con series progresivas.</li><li>Adapta el rango si aparece molestia en hombros o rodillas.</li></ul></div>`,
+      bodyHtml: `
+        <div class="exercise-anatomy-hero">
+          <div class="exercise-anatomy-panel"><span>Frontal</span>${exerciseAnatomySvg(ex, 'front')}</div>
+          <div class="exercise-anatomy-panel"><span>Posterior</span>${exerciseAnatomySvg(ex, 'back')}</div>
+        </div>
+        <div class="muscle-map-legend"><span><i class="muscle-map-legend__primary"></i>Principal</span><span><i class="muscle-map-legend__secondary"></i>Secundario</span></div>
+        <div class="exercise-detail-tags"><span class="badge badge-blue">${escapeHtml(ex.muscle)}</span><span class="badge">${escapeHtml(ex.equipment || 'Libre')}</span>${ex.custom ? '<span class="badge badge-green">Personalizado</span>' : ''}</div>
+        <div class="exercise-guide-tabs" role="tablist" aria-label="Detalle del ejercicio">
+          <button type="button" class="exercise-guide-tab is-active" data-guide-tab="technique" role="tab" aria-selected="true">Técnica</button>
+          <button type="button" class="exercise-guide-tab" data-guide-tab="progress" role="tab" aria-selected="false">Progreso y PR</button>
+        </div>
+        <section class="exercise-guide-pane" data-guide-pane="technique">
+          <h4 class="form-label">Cómo hacerlo</h4>
+          <div class="guide-steps">
+            <div class="guide-step"><strong>Posición inicial:</strong> apoya los pies con estabilidad, prepara el agarre y fija el abdomen antes de mover la carga.</div>
+            <div class="guide-step"><strong>Ejecución:</strong> ${movementCue}</div>
+            <div class="guide-step"><strong>Respiración:</strong> inspira durante la bajada o extensión controlada y exhala al superar el esfuerzo.</div>
+          </div>
+          <div class="injury-alert"><strong>Prevención y errores comunes</strong><ul><li>Evita arquear o redondear la zona lumbar; conserva una postura estable.</li><li>No rebotes ni fuerces el bloqueo articular al final del recorrido.</li><li>Usa un agarre cómodo y una carga que te permita controlar cada repetición.</li><li>Calienta con movilidad y series progresivas; detente si aparece dolor agudo.</li></ul></div>
+        </section>
+        <section class="exercise-guide-pane hidden" data-guide-pane="progress">
+          <div class="exercise-progress-metrics">
+            <article><span>Récord de peso</span><strong>${stats.bestWeight ? `${formatNumber(stats.bestWeight)} kg` : '—'}</strong></article>
+            <article><span>1RM estimado</span><strong>${stats.best1RM ? `${formatNumber(stats.best1RM)} kg` : '—'}</strong></article>
+            <article><span>Series registradas</span><strong>${stats.totalSets}</strong></article>
+          </div>
+          ${chartMarkup}
+          ${recentRows ? `<div class="exercise-progress-history"><h4 class="form-label">Sesiones recientes</h4>${recentRows}</div>` : ''}
+        </section>
+      `,
       footerHtml: '<button class="btn btn-primary btn-block" id="guideClose">Listo</button>',
       onMount: () => {
-        const mount = document.getElementById('exerciseVideoMount');
-        const template = document.getElementById('exerciseVideoTemplate');
-        if (!mount || !template) return;
-
-        const videoView = template.content.cloneNode(true);
-        const shell = videoView.querySelector('.exercise-video-shell');
-        const iframe = videoView.querySelector('.exercise-video-player');
-        const videoLink = videoView.querySelector('.exercise-video-link');
-        const offlineNotice = videoView.querySelector('.exercise-video-offline');
-
-        if (hasVerifiedId) {
-          iframe.src = `https://www.youtube.com/embed/${videoId}?rel=0&playsinline=1`;
-          iframe.title = `Demostración técnica: ${ex.name}`;
-          videoLink.href = `https://www.youtube.com/watch?v=${videoId}`;
-          if (!navigator.onLine) offlineNotice.classList.remove('hidden');
-        } else {
-          iframe.remove();
-          const notice = document.createElement('div');
-          notice.className = 'exercise-video-notice';
-          notice.textContent = navigator.onLine
-            ? 'No hay un vídeo vinculado a este ejercicio todavía.'
-            : 'Conéctate a internet para buscar un vídeo de técnica.';
-          shell.replaceChildren(notice);
-          videoLink.href = videoSearchUrl;
-          videoLink.querySelector('span').textContent = 'Buscar en YouTube';
-        }
-
-        mount.replaceWith(videoView);
         document.getElementById('guideClose').onclick = closeModal;
+        document.querySelectorAll('[data-guide-tab]').forEach((tab) => tab.addEventListener('click', () => {
+          const target = tab.dataset.guideTab;
+          document.querySelectorAll('[data-guide-tab]').forEach((item) => {
+            const active = item === tab;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-selected', String(active));
+          });
+          document.querySelectorAll('[data-guide-pane]').forEach((pane) => pane.classList.toggle('hidden', pane.dataset.guidePane !== target));
+        }));
       }
     });
   }
@@ -1871,15 +1951,17 @@
         exercises: state.exercises,
         routines: state.routines,
         workouts: state.workouts,
-        settings: state.settings
-        , profiles: state.profiles, activeProfileId: state.activeProfileId, weightEntries: state.weightEntries
+        settings: state.settings,
+        profiles: state.profiles,
+        activeProfileId: state.activeProfileId,
+        weightEntries: state.weightEntries
       }
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ironlog-backup-${toDayKey(new Date())}.json`;
+    a.download = `pupi-gym-backup-${toDayKey(new Date())}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1899,7 +1981,7 @@
         const parsed = JSON.parse(String(reader.result || '{}'));
         const data = parsed.data || parsed;
         if (!Array.isArray(data.exercises) || !Array.isArray(data.routines) || !Array.isArray(data.workouts)) {
-          showToast('El archivo JSON no tiene un formato válido de IronLog');
+          showToast('El archivo JSON no tiene un formato válido de Pupi Gym');
           return;
         }
         confirmAction({
@@ -1908,7 +1990,7 @@
           confirmText: 'Restaurar datos',
           danger: false,
           onConfirm: () => {
-            state.exercises = data.exercises;
+            state.exercises = data.exercises.map(({ videoId: _legacyVideoId, ...exercise }) => exercise);
             state.routines = data.routines;
             state.workouts = data.workouts;
             state.profiles = Array.isArray(data.profiles) ? data.profiles : state.profiles;

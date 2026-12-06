@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pupi-gym-oled-v6';
+const CACHE_NAME = 'pupi-gym-oled-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith('pupi-gym-') && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
